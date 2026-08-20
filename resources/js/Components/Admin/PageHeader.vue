@@ -1,0 +1,1 @@
+<script setup>defineProps({title:String,description:String});</script><template><div class="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h2 class="text-2xl font-bold tracking-tight">{{ title }}</h2><p v-if="description" class="mt-1 text-sm text-slate-500">{{ description }}</p></div><slot name="action" /></div></template>

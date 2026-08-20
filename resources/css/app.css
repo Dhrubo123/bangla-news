@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { overflow-x: hidden; }
+    .public-newspaper { font-family: 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif; color: #111827; }
+    .public-newspaper h1, .public-newspaper h2, .public-newspaper h3 { font-family: 'Noto Serif Bengali', Georgia, serif; }
+    .public-newspaper a:focus-visible, .public-newspaper button:focus-visible { outline: 2px solid #991b1b; outline-offset: 3px; }
+}
+
+@layer components {
+    .news-section-heading { border-bottom: 1px solid #d1d5db; color: #111827; font-family: 'Noto Serif Bengali', Georgia, serif; font-size: 20px; font-weight: 800; line-height: 1.35; padding-bottom: 10px; position: relative; }
+    .news-section-heading::after { background: #991b1b; bottom: -1px; content: ''; height: 2px; left: 0; position: absolute; width: 58px; }
+    .news-meta { color: #6b7280; font-family: 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 1.4; }
+}

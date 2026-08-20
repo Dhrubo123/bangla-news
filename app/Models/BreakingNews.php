@@ -1,0 +1,3 @@
+<?php
+namespace App\Models; use Illuminate\Database\Eloquent\Factories\HasFactory; use Illuminate\Database\Eloquent\Model;use App\Support\CmsCache;
+class BreakingNews extends Model { use HasFactory; protected $table='breaking_news'; protected $fillable=['title','url','is_active','display_order','expires_at']; protected function casts(): array{return ['is_active'=>'boolean','expires_at'=>'datetime'];} protected static function booted(){static::saved(fn()=>CmsCache::clear());static::deleted(fn()=>CmsCache::clear());} public function scopeActive($query){return $query->where('is_active',true)->where(fn($q)=>$q->whereNull('expires_at')->orWhere('expires_at','>',now()));} }

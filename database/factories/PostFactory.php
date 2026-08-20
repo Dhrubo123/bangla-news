@@ -1,0 +1,3 @@
+<?php
+namespace Database\Factories; use App\Models\Category; use App\Models\Post; use App\Models\User; use Illuminate\Database\Eloquent\Factories\Factory; use Illuminate\Support\Str;
+class PostFactory extends Factory { protected $model=Post::class; public function definition():array{$title=$this->faker->sentence(7);return ['category_id'=>Category::factory(),'author_id'=>User::factory(),'title'=>$title,'slug'=>Str::slug($title).'-'.$this->faker->unique()->numberBetween(1,9999),'short_description'=>$this->faker->paragraph(),'content'=>$this->faker->paragraphs(4,true),'status'=>'draft','is_featured'=>false,'is_breaking'=>false,'views'=>0];} public function published():static{return $this->state(fn()=>['status'=>'published','published_at'=>now()]);} }

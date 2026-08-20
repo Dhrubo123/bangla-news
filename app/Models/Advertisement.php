@@ -1,0 +1,3 @@
+<?php
+namespace App\Models; use Illuminate\Database\Eloquent\Factories\HasFactory; use Illuminate\Database\Eloquent\Model;use App\Support\CmsCache;
+class Advertisement extends Model { use HasFactory; protected $fillable=['title','placement','image','target_url','start_at','end_at','is_active']; protected function casts(): array{return ['is_active'=>'boolean','start_at'=>'datetime','end_at'=>'datetime'];} protected static function booted(){static::saved(fn()=>CmsCache::clear());static::deleted(fn()=>CmsCache::clear());} public function scopeActiveNow($query){return $query->where('is_active',true)->where(fn($q)=>$q->whereNull('start_at')->orWhere('start_at','<=',now()))->where(fn($q)=>$q->whereNull('end_at')->orWhere('end_at','>=',now()));} }

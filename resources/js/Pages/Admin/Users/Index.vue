@@ -1,0 +1,16 @@
+<script setup>
+import { Link, router } from '@inertiajs/vue3'
+import AdminLayout from '@/Layouts/AdminLayout.vue'
+import Pagination from '@/Components/Public/Pagination.vue'
+const props = defineProps({ users: Object, filters: Object, roles: Array })
+const roleTone = (role) => ({ 'Super Admin': 'bg-violet-100 text-violet-800', Editor: 'bg-sky-100 text-sky-800', Reporter: 'bg-amber-100 text-amber-800', Viewer: 'bg-slate-100 text-slate-700' }[role] || 'bg-slate-100 text-slate-700')
+const filter = (event) => router.get(route('admin.users.index'), Object.fromEntries(new FormData(event.target)), { preserveState: true, replace: true })
+const remove = (user) => confirm(`Delete ${user.name}? This cannot be undone.`) && router.delete(route('admin.users.destroy', user.id))
+</script>
+<template>
+  <AdminLayout><div class="mb-6 flex flex-wrap items-center justify-between gap-4"><div><h2 class="text-2xl font-bold">Team members</h2><p class="mt-1 text-sm text-slate-500">Control who can access the newsroom.</p></div><Link :href="route('admin.users.create')" class="rounded-lg bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white">+ Add member</Link></div>
+    <form class="mb-5 grid gap-3 sm:grid-cols-3" @change="filter" @submit.prevent="filter"><input class="field" name="search" :value="filters.search" placeholder="Search name or email" @input="$event.target.form.requestSubmit()" /><select class="field" name="role"><option value="">All roles</option><option v-for="role in roles" :key="role" :selected="filters.role === role">{{ role }}</option></select><select class="field" name="status"><option value="">All statuses</option><option value="active" :selected="filters.status === 'active'">Active</option><option value="inactive" :selected="filters.status === 'inactive'">Inactive</option></select></form>
+    <div class="overflow-x-auto rounded-xl border bg-white"><table class="w-full min-w-[800px] text-sm"><thead class="bg-slate-50 text-left text-slate-500"><tr><th>Name</th><th>Role</th><th>Status</th><th>Total Posts</th><th>Created</th><th class="text-right">Actions</th></tr></thead><tbody><tr v-for="member in users.data" :key="member.id" class="border-t"><td><p class="font-semibold">{{ member.name }}</p><p class="text-slate-500">{{ member.email }}</p></td><td><span v-for="role in member.roles" :key="role.name" class="rounded-full px-2.5 py-1 text-xs font-bold" :class="roleTone(role.name)">{{ role.name }}</span></td><td><span class="rounded-full px-2.5 py-1 text-xs font-bold" :class="member.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'">{{ member.is_active ? 'Active' : 'Inactive' }}</span></td><td>{{ member.posts_count }}</td><td>{{ new Date(member.created_at).toLocaleDateString() }}</td><td class="text-right"><Link :href="route('admin.users.edit', member.id)" class="font-semibold text-rose-700">Edit</Link><button class="ml-4 font-semibold text-slate-700" @click="remove(member)">Delete</button></td></tr><tr v-if="!users.data.length"><td colspan="6" class="p-10 text-center text-slate-500">No team members found.</td></tr></tbody></table></div><Pagination :links="users.links" />
+  </AdminLayout>
+</template>
+<style scoped>th,td{padding:1rem}.field{width:100%;border:1px solid #cbd5e1;border-radius:.5rem;padding:.65rem}</style>

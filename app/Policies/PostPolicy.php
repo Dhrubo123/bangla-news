@@ -1,0 +1,4 @@
+<?php
+namespace App\Policies;
+use App\Models\Post; use App\Models\User;
+class PostPolicy { public function before(User $user, string $ability): ?bool { return $user->hasRole('Super Admin') ? true : null; } public function viewAny(User $user): bool{return $user->hasAnyRole(['Editor','Reporter','Viewer']);} public function view(User $user, Post $post):bool{return $user->hasAnyRole(['Editor','Reporter','Viewer']);} public function create(User $user):bool{return $user->hasAnyRole(['Editor','Reporter']);} public function update(User $user,Post $post):bool{return $user->hasRole('Editor') || ($user->hasRole('Reporter') && $post->author_id === $user->id && in_array($post->status,['draft','pending']));} public function delete(User $user,Post $post):bool{return $user->hasRole('Editor') || ($user->hasRole('Reporter') && $post->author_id === $user->id && $post->status !== 'published');} public function publish(User $user,Post $post):bool{return $user->hasRole('Editor');} }
