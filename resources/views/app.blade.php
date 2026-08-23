@@ -6,7 +6,7 @@
         <link rel="icon" href="{{ asset($siteSettings['favicon'] ?? 'images/nbc-news24-logo.png') }}">
         <link rel="apple-touch-icon" href="{{ asset($siteSettings['favicon'] ?? 'images/nbc-news24-logo.png') }}">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name', 'Daily Purbodesh') }}</title>
 
         <!-- Bengali editorial fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

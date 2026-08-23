@@ -11,6 +11,6 @@ defineProps({ categories: Array, settings: Object })
       <div><h3 class="font-headline text-lg font-bold text-white">বিভাগসমূহ</h3><div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm"><Link v-for="category in categories" :key="category.id" :href="route('category.show', category.slug)" class="hover:text-white">{{ category.name_bn }}</Link></div></div>
       <div><h3 class="font-headline text-lg font-bold text-white">যোগাযোগ</h3><p class="mt-3 text-sm leading-6 text-slate-400">{{ settings?.contact_email || 'newsroom@banglanews.test' }}<br>{{ settings?.contact_phone }}<br>{{ settings?.contact_address || 'ঢাকা, বাংলাদেশ' }}</p><Link :href="route('about')" class="mt-3 inline-block text-sm font-bold text-rose-300 hover:text-rose-200">আমাদের সম্পর্কে</Link></div>
     </div>
-    <div class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">© {{ new Date().getFullYear() }} {{ settings?.site_name || 'বাংলা নিউজ' }}। সর্বস্বত্ব সংরক্ষিত।</div>
+    <div class="border-t border-slate-800 py-4 text-center text-xs text-slate-500"><p>© {{ new Date().getFullYear() }} {{ settings?.site_name || 'বাংলা নিউজ' }}। সর্বস্বত্ব সংরক্ষিত।</p><p class="mt-1">Developed by <span class="font-semibold text-slate-300">W3xplorer's Bangladesh</span></p></div>
   </footer>
 </template>
