@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue'
 import { Head, usePage } from '@inertiajs/vue3'
 import TopBar from '@/Components/Public/TopBar.vue'
 import MainHeader from '@/Components/Public/MainHeader.vue'
@@ -6,9 +7,11 @@ import CategoryMenu from '@/Components/Public/CategoryMenu.vue'
 import BreakingNewsTicker from '@/Components/Public/BreakingNewsTicker.vue'
 import AdvertisementSlot from '@/Components/Public/AdvertisementSlot.vue'
 import Footer from '@/Components/Public/Footer.vue'
+import MobileMenu from '@/Components/Public/MobileMenu.vue'
 
 const page = usePage()
 const settings = page.props.siteSettings || {}
+const mobileMenuOpen = ref(false)
 </script>
 
 <template>
@@ -23,8 +26,9 @@ const settings = page.props.siteSettings || {}
   </Head>
   <div class="public-newspaper min-h-screen bg-white text-slate-900">
     <TopBar />
-    <MainHeader :advertisement="page.props.headerAdvertisement" :settings="settings" />
+    <MainHeader :advertisement="page.props.headerAdvertisement" :settings="settings" :menu-open="mobileMenuOpen" @toggle-menu="mobileMenuOpen = !mobileMenuOpen" />
     <CategoryMenu :categories="page.props.menuCategories || []" />
+    <MobileMenu :open="mobileMenuOpen" :categories="page.props.menuCategories || []" :settings="settings" @close="mobileMenuOpen = false" />
     <AdvertisementSlot v-if="page.props.belowMenuAdvertisement" :advertisement="page.props.belowMenuAdvertisement" class="mx-auto max-w-[1280px]" />
     <BreakingNewsTicker :items="page.props.breakingNews || []" />
     <main class="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8"><slot /></main>
