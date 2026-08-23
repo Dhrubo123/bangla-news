@@ -12,7 +12,9 @@ const fallback = `/${settings.default_placeholder_image || 'images/nbc-news24-lo
       <img :src="epaper.cover_image ? `/${epaper.cover_image}` : fallback" :alt="epaper.title" class="mx-auto aspect-[3/4] w-full max-w-[210px] border border-slate-200 object-cover" loading="lazy" />
       <p class="mt-3 text-center font-headline text-lg font-bold">{{ epaper.title }}</p>
       <p class="news-meta mt-1 text-center">{{ epaper.publication_date }}</p>
-      <Link :href="route('epaper')" class="mt-4 block border border-rose-800 bg-rose-800 py-2 text-center text-sm font-bold text-white transition hover:bg-white hover:text-rose-800">ই-পেপার দেখুন</Link>
+      <a v-if="epaper.reader_url" :href="epaper.reader_url" target="_blank" rel="noopener noreferrer" class="mt-4 block border border-rose-800 bg-rose-800 py-2 text-center text-sm font-bold text-white transition hover:bg-white hover:text-rose-800">ই-পেপার দেখুন</a>
+      <a v-else-if="epaper.pdf_file" :href="`/${epaper.pdf_file}`" target="_blank" rel="noopener noreferrer" class="mt-4 block border border-rose-800 bg-rose-800 py-2 text-center text-sm font-bold text-white transition hover:bg-white hover:text-rose-800">ই-পেপার দেখুন</a>
+      <Link v-else :href="route('epaper')" class="mt-4 block border border-rose-800 bg-rose-800 py-2 text-center text-sm font-bold text-white transition hover:bg-white hover:text-rose-800">ই-পেপার দেখুন</Link>
     </template>
     <p v-else class="py-5 text-center text-sm text-slate-500">আজকের ই-পেপার পাওয়া যায়নি।</p>
   </section>
