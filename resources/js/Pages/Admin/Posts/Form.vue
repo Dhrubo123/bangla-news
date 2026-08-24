@@ -12,7 +12,7 @@ const currentDateTime = () => {
 const imagePreview = ref(p.post?.featured_image ? `/${p.post.featured_image}` : '')
 const videoPreview = ref(p.post?.video_file ? `/${p.post.video_file}` : '')
 const f = useForm({
-  category_id: p.post?.category_id || '', sub_category_id: p.post?.sub_category_id || '', title: p.post?.title || '', slug: p.post?.slug || '', short_description: p.post?.short_description || '', content: p.post?.content || '',
+  category_id: p.post?.category_id || '', sub_category_id: p.post?.sub_category_id || '', byline: p.post?.byline || '', top_subheadline: p.post?.top_subheadline || '', title: p.post?.title || '', bottom_subheadline: p.post?.bottom_subheadline || '', slug: p.post?.slug || '', short_description: p.post?.short_description || '', content: p.post?.content || '',
   featured_image: null, remove_featured_image: false, video_file: null, video_url: p.post?.video_url || '', status: p.post?.status || 'draft', is_featured: p.post?.is_featured || false, is_breaking: p.post?.is_breaking || false, published_at: p.post?.published_at?.slice(0, 16) || currentDateTime(), meta_title: p.post?.meta_title || '', meta_description: p.post?.meta_description || '',
 })
 const children = computed(() => p.categories.find((category) => category.id == f.category_id)?.children || [])
@@ -28,7 +28,9 @@ const save = () => p.post ? f.post(route('admin.posts.update', p.post.id)) : f.p
     <form class="grid gap-5 lg:grid-cols-3" @submit.prevent="save">
       <section class="space-y-4 rounded-xl border bg-white p-5 lg:col-span-2">
         <h2 class="text-2xl font-bold">{{ post ? 'Edit' : 'Write' }} news post</h2>
+        <label>Top Sub Headline <small>ঐচ্ছিক · মূল শিরোনামের উপরে দেখাবে</small><input v-model="f.top_subheadline" class="input" placeholder="উদাহরণ: বিশেষ প্রতিবেদন" /></label>
         <label>Headline<input v-model="f.title" class="input" required /></label>
+        <label>Bottom Sub Headline <small>ঐচ্ছিক · মূল শিরোনামের নিচে দেখাবে</small><input v-model="f.bottom_subheadline" class="input" placeholder="উদাহরণ: ঘটনার বিস্তারিত বিবরণ" /></label>
         <label>Slug <small>Optional; generated automatically for Bengali titles</small><input v-model="f.slug" class="input" placeholder="optional-news-slug" /></label>
         <label>Short description<textarea v-model="f.short_description" class="input" rows="3" /></label>
         <label>Article content<textarea v-model="f.content" class="input" rows="14" required /></label>
@@ -39,6 +41,7 @@ const save = () => p.post ? f.post(route('admin.posts.update', p.post.id)) : f.p
       <aside class="space-y-4 rounded-xl border bg-white p-5">
         <label>Category<select v-model="f.category_id" class="input" required><option value="">Choose</option><option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name_bn }}</option></select></label>
         <label>Subcategory<select v-model="f.sub_category_id" class="input"><option value="">None</option><option v-for="category in children" :key="category.id" :value="category.id">{{ category.name_bn }}</option></select></label>
+        <label>Author's Name <small>ঐচ্ছিক · যেমন: নিজস্ব সংবাদদাতা</small><input v-model="f.byline" class="input" placeholder="নিজস্ব সংবাদদাতা" /></label>
         <label>Featured image <small>JPG, PNG or WebP · maximum 5 MB</small><input type="file" accept="image/jpeg,image/png,image/webp" class="input" @change="chooseImage" /></label>
         <img v-if="imagePreview && !f.remove_featured_image" :src="imagePreview" alt="Featured image preview" class="h-32 w-full rounded object-cover" />
         <label v-if="post?.featured_image" class="flex items-center gap-2 text-sm font-medium text-rose-700"><input v-model="f.remove_featured_image" type="checkbox" /> Remove current featured image when saving</label>
