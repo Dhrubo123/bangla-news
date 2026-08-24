@@ -4,11 +4,16 @@ import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 
 const p = defineProps({ post: Object, categories: Array, canPublish: Boolean })
+const currentDateTime = () => {
+  const date = new Date()
+  const pad = (value) => String(value).padStart(2, '0')
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes())
+}
 const imagePreview = ref(p.post?.featured_image ? `/${p.post.featured_image}` : '')
 const videoPreview = ref(p.post?.video_file ? `/${p.post.video_file}` : '')
 const f = useForm({
   category_id: p.post?.category_id || '', sub_category_id: p.post?.sub_category_id || '', title: p.post?.title || '', slug: p.post?.slug || '', short_description: p.post?.short_description || '', content: p.post?.content || '',
-  featured_image: null, video_file: null, video_url: p.post?.video_url || '', status: p.post?.status || 'draft', is_featured: p.post?.is_featured || false, is_breaking: p.post?.is_breaking || false, published_at: p.post?.published_at?.slice(0, 16) || '', meta_title: p.post?.meta_title || '', meta_description: p.post?.meta_description || '',
+  featured_image: null, video_file: null, video_url: p.post?.video_url || '', status: p.post?.status || 'draft', is_featured: p.post?.is_featured || false, is_breaking: p.post?.is_breaking || false, published_at: p.post?.published_at?.slice(0, 16) || currentDateTime(), meta_title: p.post?.meta_title || '', meta_description: p.post?.meta_description || '',
 })
 const children = computed(() => p.categories.find((category) => category.id == f.category_id)?.children || [])
 const chooseImage = (event) => { f.featured_image = event.target.files[0]; if (f.featured_image) imagePreview.value = URL.createObjectURL(f.featured_image) }
