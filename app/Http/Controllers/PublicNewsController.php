@@ -19,7 +19,15 @@ class PublicNewsController extends Controller
     private function shared(): array
     {
         return [
-            'menuCategories' => Cache::remember('cms.menu', 600, fn () => Category::active()->where('show_in_menu', true)->orderBy('menu_order')->get(['id', 'name_bn', 'slug'])),
+            'menuCategories' => Cache::remember('cms.menu', 600, fn () => Category::active()
+                ->where('show_in_menu', true)
+                ->whereNull('parent_id')
+                ->with(['children' => fn ($query) => $query->active()
+                    ->where('show_in_menu', true)
+                    ->orderBy('menu_order')
+                    ->select(['id', 'parent_id', 'name_bn', 'slug', 'menu_order'])])
+                ->orderBy('menu_order')
+                ->get(['id', 'name_bn', 'slug', 'menu_order'])),
             'breakingNews' => Cache::remember('cms.ticker', 300, fn () => BreakingNews::active()->orderBy('display_order')->get(['title', 'url'])),
             'headerAdvertisement' => Cache::remember('cms.ads', 300, fn () => Advertisement::activeNow()->where('placement', 'top_header')->first()),
             'belowMenuAdvertisement' => Advertisement::activeNow()->where('placement', 'below_menu')->first(),
@@ -36,7 +44,17 @@ class PublicNewsController extends Controller
         $sections = HomepageSection::active()->with(['sources.category:id,name_bn,slug,image', 'sources.manualPosts.category:id,name_bn,slug,image', 'sources.manualPosts.author:id,name'])->orderBy('display_order')->get();
         $sources = $sections->flatMap->sources;
         $categoryIds = $sources->where('source_type', 'latest_category')->pluck('category_id')->filter()->unique();
-        $categoryPosts = $this->postQuery()->whereIn('category_id', $categoryIds)->orderByDesc('is_featured')->orderByDesc('published_at')->get()->groupBy('category_id');
+        $categoryGroups = Category::active()
+            ->whereIn('id', $categoryIds)
+            ->with(['children' => fn ($query) => $query->active()->select(['id', 'parent_id'])])
+            ->get(['id'])
+            ->mapWithKeys(fn ($category) => [$category->id => collect([$category->id])->merge($category->children->pluck('id'))]);
+        $categoryPosts = $this->postQuery()
+            ->whereIn('category_id', $categoryGroups->flatten()->unique())
+            ->orderByDesc('is_featured')
+            ->orderByDesc('published_at')
+            ->get()
+            ->groupBy('category_id');
         $latestLimit = max(1, (int) ($sources->where('source_type', 'latest_news')->max('post_limit') ?? 1));
         $popularLimit = max(1, (int) ($sources->where('source_type', 'popular_news')->max('post_limit') ?? 1));
         $latest = $this->postQuery()->orderByDesc('is_featured')->latest('published_at')->take($latestLimit)->get();
@@ -48,7 +66,11 @@ class PublicNewsController extends Controller
         return $sections->map(function ($section) use ($categoryPosts, $latest, $popular, $epaper, $advertisements) {
             foreach ($section->sources as $source) {
                 $source->setAttribute('posts', match ($source->source_type) {
-                    'latest_category' => ($categoryPosts[$source->category_id] ?? collect())->take($source->post_limit)->values(),
+                    'latest_category' => ($categoryGroups->get($source->category_id, collect())
+                        ->flatMap(fn ($categoryId) => $categoryPosts->get($categoryId, collect()))
+                        ->sort(fn ($left, $right) => [(int) $right->is_featured, $right->published_at?->timestamp ?? 0] <=> [(int) $left->is_featured, $left->published_at?->timestamp ?? 0])
+                        ->take($source->post_limit)
+                        ->values()),
                     'latest_news' => $latest->take($source->post_limit)->values(),
                     'popular_news' => $popular->take($source->post_limit)->values(),
                     'manual_posts' => $source->manualPosts,
@@ -77,7 +99,11 @@ class PublicNewsController extends Controller
         return Inertia::render('Category', array_merge($this->shared(), [
             'seo' => $this->seo($category->name_bn.' সংবাদ | বাংলা নিউজ', $category->name_bn.' বিভাগের সর্বশেষ সংবাদ।'),
             'category' => $category,
-            'posts' => $this->postQuery()->where('category_id', $category->id)->latest('published_at')->paginate(12)->withQueryString(),
+            'posts' => $this->postQuery()
+                ->whereIn('category_id', collect([$category->id])->merge($category->children()->active()->pluck('id')))
+                ->latest('published_at')
+                ->paginate(12)
+                ->withQueryString(),
         ]));
     }
 
