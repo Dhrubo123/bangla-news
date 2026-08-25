@@ -32,7 +32,7 @@ class CategoryController extends Controller
 
     public function store(CategoryRequest $request)
     {
-        Category::create($request->validated());
+        Category::create($this->categoryData($request));
 
         return to_route('admin.categories.index')->with('success', 'Category created.');
     }
@@ -50,7 +50,7 @@ class CategoryController extends Controller
     public function update(CategoryRequest $request, Category $category)
     {
         $this->authorize('update', $category);
-        $category->update($request->validated());
+        $category->update($this->categoryData($request, $category));
 
         return to_route('admin.categories.index')->with('success', 'Category updated.');
     }
@@ -60,6 +60,7 @@ class CategoryController extends Controller
         $this->authorize('delete', $category);
 
         $posts = $category->posts()->get(['id', 'featured_image', 'video_file']);
+        $categoryImage = $category->image;
         $files = $posts
             ->flatMap(fn ($post) => [$post->featured_image, $post->video_file])
             ->filter(fn ($path) => $path && str_starts_with($path, 'storage/'))
@@ -71,8 +72,35 @@ class CategoryController extends Controller
         });
 
         $files->each(fn ($path) => Storage::disk('public')->delete($path));
+        $this->deleteStoredFile($categoryImage);
 
         return to_route('admin.categories.index')
             ->with('success', "Category and {$posts->count()} related news post(s) deleted permanently.");
+    }
+
+    private function categoryData(CategoryRequest $request, ?Category $category = null): array
+    {
+        $data = $request->validated();
+
+        if ($request->hasFile('image')) {
+            $this->deleteStoredFile($category?->image);
+            $data['image'] = 'storage/' . $request->file('image')->store('categories', 'public');
+        } elseif (($data['remove_image'] ?? false) && $category) {
+            $this->deleteStoredFile($category->image);
+            $data['image'] = null;
+        } else {
+            unset($data['image']);
+        }
+
+        unset($data['remove_image']);
+
+        return $data;
+    }
+
+    private function deleteStoredFile(?string $path): void
+    {
+        if ($path && str_starts_with($path, 'storage/')) {
+            Storage::disk('public')->delete(substr($path, 8));
+        }
     }
 }

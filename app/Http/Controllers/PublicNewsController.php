@@ -28,12 +28,12 @@ class PublicNewsController extends Controller
 
     private function postQuery()
     {
-        return Post::published()->with(['category:id,name_bn,slug', 'author:id,name']);
+        return Post::published()->with(['category:id,name_bn,slug,image', 'author:id,name']);
     }
 
     private function resolvedHomepageSections()
     {
-        $sections = HomepageSection::active()->with(['sources.category:id,name_bn,slug', 'sources.manualPosts.category:id,name_bn,slug', 'sources.manualPosts.author:id,name'])->orderBy('display_order')->get();
+        $sections = HomepageSection::active()->with(['sources.category:id,name_bn,slug,image', 'sources.manualPosts.category:id,name_bn,slug,image', 'sources.manualPosts.author:id,name'])->orderBy('display_order')->get();
         $sources = $sections->flatMap->sources;
         $categoryIds = $sources->where('source_type', 'latest_category')->pluck('category_id')->filter()->unique();
         $categoryPosts = $this->postQuery()->whereIn('category_id', $categoryIds)->orderByDesc('is_featured')->orderByDesc('published_at')->get()->groupBy('category_id');
@@ -89,7 +89,7 @@ class PublicNewsController extends Controller
         $post->views++;
 
         return Inertia::render('NewsDetails', array_merge($this->shared(), [
-            'seo' => $this->seo($post->meta_title ?: $post->title, $post->meta_description ?: ($post->short_description ?: $post->title), $post->featured_image, 'article'),
+            'seo' => $this->seo($post->meta_title ?: $post->title, $post->meta_description ?: ($post->short_description ?: $post->title), $post->featured_image ?: $post->category?->image, 'article'),
             'post' => $post,
             'relatedPosts' => $this->postQuery()->where('category_id', $post->category_id)->whereKeyNot($post->id)->latest('published_at')->take(4)->get(),
             'latestPosts' => $this->postQuery()->whereKeyNot($post->id)->latest('published_at')->take(6)->get(),
