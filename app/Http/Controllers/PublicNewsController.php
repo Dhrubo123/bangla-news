@@ -25,8 +25,10 @@ class PublicNewsController extends Controller
                 ->with(['children' => fn ($query) => $query->active()
                     ->where('show_in_menu', true)
                     ->orderBy('menu_order')
+                    ->orderBy('id')
                     ->select(['id', 'parent_id', 'name_bn', 'slug', 'menu_order'])])
                 ->orderBy('menu_order')
+                ->orderBy('id')
                 ->get(['id', 'name_bn', 'slug', 'menu_order'])),
             'breakingNews' => Cache::remember('cms.ticker', 300, fn () => BreakingNews::active()->orderBy('display_order')->get(['title', 'url'])),
             'headerAdvertisement' => Cache::remember('cms.ads', 300, fn () => Advertisement::activeNow()->where('placement', 'top_header')->first()),
@@ -63,7 +65,7 @@ class PublicNewsController extends Controller
         $adPlacements = $sections->filter(fn ($section) => $section->sources->contains('source_type', 'advertisement'))->map(fn ($section) => $section->settings['placement'] ?? 'homepage_middle')->unique();
         $advertisements = Advertisement::activeNow()->whereIn('placement', $adPlacements)->get()->keyBy('placement');
 
-        return $sections->map(function ($section) use ($categoryPosts, $latest, $popular, $epaper, $advertisements) {
+        return $sections->map(function ($section) use ($categoryGroups, $categoryPosts, $latest, $popular, $epaper, $advertisements) {
             foreach ($section->sources as $source) {
                 $source->setAttribute('posts', match ($source->source_type) {
                     'latest_category' => ($categoryGroups->get($source->category_id, collect())

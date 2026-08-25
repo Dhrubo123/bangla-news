@@ -16,7 +16,7 @@ class CategoryController extends Controller
         $this->authorize('viewAny', Category::class);
 
         return Inertia::render('Admin/Categories/Index', [
-            'categories' => Category::with('parent')->withCount('posts')->orderBy('menu_order')->get(),
+            'categories' => Category::with('parent')->withCount('posts')->orderBy('menu_order')->orderBy('id')->get(),
         ]);
     }
 
@@ -32,7 +32,10 @@ class CategoryController extends Controller
 
     public function store(CategoryRequest $request)
     {
-        Category::create($this->categoryData($request));
+        DB::transaction(function () use ($request) {
+            $category = Category::create($this->categoryData($request));
+            $this->placeCategoryAt($category, (int) $category->menu_order);
+        });
 
         return to_route('admin.categories.index')->with('success', 'Category created.');
     }
@@ -50,7 +53,17 @@ class CategoryController extends Controller
     public function update(CategoryRequest $request, Category $category)
     {
         $this->authorize('update', $category);
-        $category->update($this->categoryData($request, $category));
+        $oldParentId = $category->parent_id;
+
+        DB::transaction(function () use ($request, $category, $oldParentId) {
+            $category->update($this->categoryData($request, $category));
+
+            if ($oldParentId !== $category->parent_id) {
+                $this->normalizeSiblings($oldParentId);
+            }
+
+            $this->placeCategoryAt($category, (int) $category->menu_order);
+        });
 
         return to_route('admin.categories.index')->with('success', 'Category updated.');
     }
@@ -102,5 +115,36 @@ class CategoryController extends Controller
         if ($path && str_starts_with($path, 'storage/')) {
             Storage::disk('public')->delete(substr($path, 8));
         }
+    }
+
+    private function placeCategoryAt(Category $category, int $position): void
+    {
+        $siblings = $this->siblings($category->parent_id)
+            ->whereKeyNot($category->id)
+            ->orderBy('menu_order')
+            ->orderBy('id')
+            ->get();
+
+        $position = max(1, min($position, $siblings->count() + 1));
+        $ordered = $siblings->all();
+        array_splice($ordered, $position - 1, 0, [$category]);
+
+        foreach ($ordered as $index => $sibling) {
+            Category::whereKey($sibling->id)->update(['menu_order' => $index + 1]);
+        }
+    }
+
+    private function normalizeSiblings(?int $parentId): void
+    {
+        $this->siblings($parentId)
+            ->orderBy('menu_order')
+            ->orderBy('id')
+            ->get()
+            ->each(fn (Category $sibling, int $index) => Category::whereKey($sibling->id)->update(['menu_order' => $index + 1]));
+    }
+
+    private function siblings(?int $parentId)
+    {
+        return Category::query()->where('parent_id', $parentId);
     }
 }
