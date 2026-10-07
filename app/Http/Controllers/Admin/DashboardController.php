@@ -16,8 +16,10 @@ class DashboardController extends Controller
         $posts = $this->visiblePosts();
 
         return Inertia::render('Dashboard', [
+            'todayDate' => today()->toDateString(),
             'stats' => [
-                'published' => (clone $posts)->where('status', 'published')->count(),
+                'published_now' => (clone $posts)->published()->count(),
+                'scheduled' => (clone $posts)->where('status', 'published')->where('published_at', '>', now())->count(),
                 'drafts' => (clone $posts)->where('status', 'draft')->count(),
                 'pending' => (clone $posts)->where('status', 'pending')->count(),
                 'today' => (clone $posts)->whereDate('created_at', today())->count(),

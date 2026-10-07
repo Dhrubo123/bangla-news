@@ -7,15 +7,15 @@ const image = (post) => {
   const path = post.featured_image || post.category?.image || settings.default_placeholder_image || 'images/nbc-news24-logo.png'
   return '/' + path
 }
-const hasStoryOrCategoryImage = (post) => Boolean(post.featured_image || post.category?.image)
+const hasStoryOrCategoryImage = (post) => Boolean(!post.image_intentionally_removed && (post.featured_image || post.category?.image))
 const formatDate = (date) => date ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'short' }).format(new Date(date)) : ''
 </script>
 
 <template>
   <article class="min-w-0">
     <Link :href="route('news.show', post.slug)" class="group block">
-      <div class="aspect-video overflow-hidden bg-slate-100">
-        <img :src="image(post)" :alt="post.title" :loading="priorityImage ? 'eager' : 'lazy'" :fetchpriority="priorityImage ? 'high' : 'auto'" class="h-full w-full transition duration-300 group-hover:scale-[1.015]" :class="hasStoryOrCategoryImage(post) ? 'object-cover' : 'object-contain p-5'" />
+      <div v-if="!post.image_intentionally_removed" class="aspect-video overflow-hidden bg-slate-100">
+        <img :src="image(post)" :alt="post.title" :loading="priorityImage ? 'eager' : 'lazy'" :fetchpriority="priorityImage ? 'high' : 'auto'" class="h-full w-full" :class="hasStoryOrCategoryImage(post) ? 'object-contain' : 'object-contain p-5'" />
       </div>
       <p v-if="post.category" class="mt-2 text-[12px] font-bold text-rose-800">{{ post.category.name_bn }}</p>
       <p v-if="post.top_subheadline" class="mt-1 text-sm font-bold leading-5 text-slate-600">{{ post.top_subheadline }}</p>

@@ -99,7 +99,7 @@ class PublicNewsController extends Controller
     {
         $category = Category::active()->where('slug', $slug)->firstOrFail();
         return Inertia::render('Category', array_merge($this->shared(), [
-            'seo' => $this->seo($category->name_bn.' সংবাদ | বাংলা নিউজ', $category->name_bn.' বিভাগের সর্বশেষ সংবাদ।'),
+            'seo' => $this->seo($this->pageTitle($category->name_bn.' সংবাদ'), $category->name_bn.' বিভাগের সর্বশেষ সংবাদ।'),
             'category' => $category,
             'posts' => $this->postQuery()
                 ->whereIn('category_id', collect([$category->id])->merge($category->children()->active()->pluck('id')))
@@ -116,8 +116,22 @@ class PublicNewsController extends Controller
         PostView::create(['post_id' => $post->id, 'viewed_at' => now()]);
         $post->views++;
 
+        $seo = $this->seo(
+            $post->meta_title ?: $post->title,
+            $post->meta_description ?: ($post->short_description ?: $post->title),
+            $post->featured_image ?: $post->category?->image,
+            'article'
+        );
+        $seo['article'] = [
+            'published_time' => $post->published_at?->toIso8601String(),
+            'modified_time' => $post->updated_at?->toIso8601String(),
+            'section' => $post->category?->name_bn,
+            'author' => $post->byline ?: $post->author?->name,
+        ];
+        $seo['json_ld'] = $this->newsArticleJsonLd($post, $seo);
+
         return Inertia::render('NewsDetails', array_merge($this->shared(), [
-            'seo' => $this->seo($post->meta_title ?: $post->title, $post->meta_description ?: ($post->short_description ?: $post->title), $post->featured_image ?: $post->category?->image, 'article'),
+            'seo' => $seo,
             'post' => $post,
             'relatedPosts' => $this->postQuery()->where('category_id', $post->category_id)->whereKeyNot($post->id)->latest('published_at')->take(4)->get(),
             'latestPosts' => $this->postQuery()->whereKeyNot($post->id)->latest('published_at')->take(6)->get(),
@@ -127,7 +141,7 @@ class PublicNewsController extends Controller
     public function latest()
     {
         return Inertia::render('LatestNews', array_merge($this->shared(), [
-            'seo' => $this->seo('সর্বশেষ সংবাদ | বাংলা নিউজ', 'বাংলা নিউজের সর্বশেষ প্রকাশিত সংবাদ।'),
+            'seo' => $this->seo($this->pageTitle('সর্বশেষ সংবাদ'), $this->siteName().'–এর সর্বশেষ প্রকাশিত সংবাদ।'),
             'posts' => $this->postQuery()->latest('published_at')->paginate(15)->withQueryString(),
         ]));
     }
@@ -135,7 +149,7 @@ class PublicNewsController extends Controller
     public function popular()
     {
         return Inertia::render('PopularNews', array_merge($this->shared(), [
-            'seo' => $this->seo('জনপ্রিয় সংবাদ | বাংলা নিউজ', 'বাংলা নিউজের সর্বাধিক পঠিত সংবাদ।'),
+            'seo' => $this->seo($this->pageTitle('জনপ্রিয় সংবাদ'), $this->siteName().'–এর সর্বাধিক পঠিত সংবাদ।'),
             'posts' => $this->postQuery()->orderByDesc('views')->latest('published_at')->paginate(15)->withQueryString(),
         ]));
     }
@@ -148,6 +162,10 @@ class PublicNewsController extends Controller
             $query->where(fn ($q) => $q->where('title', 'like', "%{$term}%")->orWhere('short_description', 'like', "%{$term}%"));
         }
         return Inertia::render('Search', array_merge($this->shared(), [
+            'seo' => array_merge($this->seo(
+                $this->pageTitle($term ? '“'.$term.'” অনুসন্ধান' : 'সংবাদ খুঁজুন'),
+                $term ? '“'.$term.'” সম্পর্কিত প্রকাশিত সংবাদ খুঁজুন।' : $this->siteName().'–এর প্রকাশিত সংবাদ খুঁজুন।'
+            ), ['robots' => 'noindex,follow']),
             'posts' => $query->latest('published_at')->paginate(15)->withQueryString(),
             'searchTerm' => $term,
         ]));
@@ -156,7 +174,7 @@ class PublicNewsController extends Controller
     public function epaper()
     {
         return Inertia::render('Epaper', array_merge($this->shared(), [
-            'seo' => $this->seo('ই-পেপার | বাংলা নিউজ', 'বাংলা নিউজের ই-পেপার পড়ুন।'),
+            'seo' => $this->seo($this->pageTitle('ই-পেপার'), $this->siteName().'–এর সর্বশেষ ই-পেপার পড়ুন।'),
             'epapers' => EPaper::active()->latest('publication_date')->paginate(12),
         ]));
     }
@@ -164,22 +182,88 @@ class PublicNewsController extends Controller
     public function sitemap()
     {
         $urls = Post::published()->get(['slug', 'updated_at'])->map(fn ($post) => ['loc' => url('/news/'.$post->slug), 'lastmod' => $post->updated_at->toDateString()])
-            ->merge(Category::active()->get(['slug', 'updated_at'])->map(fn ($category) => ['loc' => url('/category/'.$category->slug), 'lastmod' => $category->updated_at->toDateString()]));
+            ->merge(Category::active()->get(['slug', 'updated_at'])->map(fn ($category) => ['loc' => url('/category/'.$category->slug), 'lastmod' => $category->updated_at->toDateString()]))
+            ->prepend(['loc' => url('/contact'), 'lastmod' => null])
+            ->prepend(['loc' => url('/about'), 'lastmod' => null])
+            ->prepend(['loc' => url('/popular-news'), 'lastmod' => null])
+            ->prepend(['loc' => url('/latest-news'), 'lastmod' => null]);
         return response()->view('sitemap', ['urls' => $urls], 200, ['Content-Type' => 'application/xml']);
     }
 
     private function seo(string $title, string $description, ?string $image = null, string $type = 'website'): array
     {
-        return ['title' => $title, 'description' => str($description)->limit(160), 'image' => $image ? '/'.ltrim($image, '/') : url('/'.(Setting::valueFor('default_placeholder_image', 'images/nbc-news24-logo.png'))), 'type' => $type, 'canonical' => url()->current()];
+        $description = str(strip_tags($description))->squish()->limit(160)->toString();
+
+        return [
+            'title' => $title,
+            'description' => $description,
+            'image' => $this->absoluteUrl($image ?: Setting::valueFor('default_placeholder_image', 'images/nbc-news24-logo.png')),
+            'image_alt' => $title,
+            'type' => $type,
+            'canonical' => url()->current(),
+            'site_name' => $this->siteName(),
+            'locale' => 'bn_BD',
+            'robots' => 'index,follow,max-image-preview:large',
+        ];
     }
 
     public function about()
     {
-        return Inertia::render('About', $this->shared());
+        return Inertia::render('About', array_merge($this->shared(), [
+            'seo' => $this->seo($this->pageTitle('আমাদের সম্পর্কে'), $this->siteName().' সম্পর্কে জানুন।'),
+        ]));
     }
 
     public function contact()
     {
-        return Inertia::render('Contact', $this->shared());
+        return Inertia::render('Contact', array_merge($this->shared(), [
+            'seo' => $this->seo($this->pageTitle('যোগাযোগ'), $this->siteName().'–এর সঙ্গে যোগাযোগ করুন।'),
+        ]));
+    }
+
+    private function siteName(): string
+    {
+        return Setting::valueFor('site_name', 'Daily Purbodesh') ?: 'Daily Purbodesh';
+    }
+
+    private function pageTitle(string $title): string
+    {
+        return $title.' | '.$this->siteName();
+    }
+
+    private function absoluteUrl(?string $path): string
+    {
+        if (! $path) {
+            return url('/images/nbc-news24-logo.png');
+        }
+
+        if (filter_var($path, FILTER_VALIDATE_URL)) {
+            return $path;
+        }
+
+        return url('/'.ltrim($path, '/'));
+    }
+
+    private function newsArticleJsonLd(Post $post, array $seo): array
+    {
+        $logo = $this->absoluteUrl(Setting::valueFor('logo', 'images/nbc-news24-logo.png'));
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'NewsArticle',
+            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $seo['canonical']],
+            'headline' => $post->title,
+            'description' => $seo['description'],
+            'image' => [$seo['image']],
+            'datePublished' => $post->published_at?->toIso8601String(),
+            'dateModified' => $post->updated_at?->toIso8601String(),
+            'articleSection' => $post->category?->name_bn,
+            'author' => ['@type' => 'Person', 'name' => $post->byline ?: $post->author?->name],
+            'publisher' => [
+                '@type' => 'Organization',
+                'name' => $this->siteName(),
+                'logo' => ['@type' => 'ImageObject', 'url' => $logo],
+            ],
+        ];
     }
 }

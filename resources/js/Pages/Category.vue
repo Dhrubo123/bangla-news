@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3'
+import { Link } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import ArticleCard from '@/Components/Public/ArticleCard.vue'
 import Pagination from '@/Components/Public/Pagination.vue'
@@ -7,7 +7,6 @@ defineProps({ category: Object, posts: Object })
 </script>
 
 <template>
-  <Head :title="`${category.name_bn} সংবাদ | বাংলা নিউজ`" />
   <PublicLayout>
     <div class="mb-5 border-b border-slate-200 pb-3 text-sm text-slate-500"><Link :href="route('home')" class="hover:text-rose-800">প্রচ্ছদ</Link><span class="mx-2">/</span>{{ category.name_bn }}</div>
     <h1 class="news-section-heading mb-6 text-[28px]">{{ category.name_bn }}</h1>

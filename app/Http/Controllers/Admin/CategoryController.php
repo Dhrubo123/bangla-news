@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
+use App\Models\CategoryAutomaticImage;
+use App\Models\StoredFileUsage;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class CategoryController extends Controller
@@ -16,7 +18,7 @@ class CategoryController extends Controller
         $this->authorize('viewAny', Category::class);
 
         return Inertia::render('Admin/Categories/Index', [
-            'categories' => Category::with('parent')->withCount('posts')->orderBy('menu_order')->orderBy('id')->get(),
+            'categories' => Category::with('parent')->withCount(['posts', 'automaticImages'])->orderBy('menu_order')->orderBy('id')->get(),
         ]);
     }
 
@@ -45,7 +47,7 @@ class CategoryController extends Controller
         $this->authorize('update', $category);
 
         return Inertia::render('Admin/Categories/Form', [
-            'category' => $category,
+            'category' => $category->load(['automaticImages' => fn ($query) => $query->latest()]),
             'parents' => Category::whereKeyNot($category->id)->orderBy('menu_order')->get(),
         ]);
     }
@@ -54,8 +56,9 @@ class CategoryController extends Controller
     {
         $this->authorize('update', $category);
         $oldParentId = $category->parent_id;
+        $previousImage = $category->image;
 
-        DB::transaction(function () use ($request, $category, $oldParentId) {
+        DB::transaction(function () use ($request, $category, $oldParentId, $previousImage) {
             $category->update($this->categoryData($request, $category));
 
             if ($oldParentId !== $category->parent_id) {
@@ -63,9 +66,65 @@ class CategoryController extends Controller
             }
 
             $this->placeCategoryAt($category, (int) $category->menu_order);
+
+            if ($previousImage !== $category->image) {
+                StoredFileUsage::trashIfUnused($previousImage, auth()->id(), 'category_fallback_image', $category->id);
+            }
         });
 
         return to_route('admin.categories.index')->with('success', 'Category updated.');
+    }
+    public function uploadAutomaticImages(Request $request, Category $category)
+    {
+        $this->authorize('update', $category);
+
+        $data = $request->validate([
+            'images' => ['required', 'array', 'min:1', 'max:10'],
+            'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        foreach ($data['images'] as $image) {
+            $category->automaticImages()->create([
+                'path' => 'storage/' . $image->store('categories/automatic', 'public'),
+            ]);
+        }
+
+        return back()->with('success', 'Automatic category images uploaded.');
+    }
+
+    public function destroyAutomaticImage(Category $category, CategoryAutomaticImage $automaticImage)
+    {
+        $this->authorize('update', $category);
+        abort_unless($automaticImage->category_id === $category->id, 404);
+
+        DB::transaction(function () use ($category, $automaticImage) {
+            $path = $automaticImage->path;
+            $automaticImage->delete();
+            StoredFileUsage::trashIfUnused($path, auth()->id(), 'category_automatic_image', $category->id);
+        });
+
+        return back()->with('success', 'Automatic category image removed from the pool. Existing news posts keep their image.');
+    }
+
+    public function destroySelectedAutomaticImages(Request $request, Category $category)
+    {
+        $this->authorize('update', $category);
+
+        $data = $request->validate([
+            'image_ids' => ['required', 'array', 'min:1'],
+            'image_ids.*' => ['integer'],
+        ]);
+
+        $images = $category->automaticImages()->whereIn('id', $data['image_ids'])->get();
+        $images->each(function (CategoryAutomaticImage $image) use ($category) {
+            DB::transaction(function () use ($image, $category) {
+                $path = $image->path;
+                $image->delete();
+                StoredFileUsage::trashIfUnused($path, auth()->id(), 'category_automatic_image', $category->id);
+            });
+        });
+
+        return back()->with('success', 'Selected automatic images removed from this category pool.');
     }
 
     public function destroy(Category $category)
@@ -73,19 +132,18 @@ class CategoryController extends Controller
         $this->authorize('delete', $category);
 
         $posts = $category->posts()->get(['id', 'featured_image', 'video_file']);
-        $categoryImage = $category->image;
-        $files = $posts
+        $paths = $posts
             ->flatMap(fn ($post) => [$post->featured_image, $post->video_file])
-            ->filter(fn ($path) => $path && str_starts_with($path, 'storage/'))
-            ->map(fn ($path) => substr($path, 8));
+            ->merge([$category->image])
+            ->merge($category->automaticImages()->pluck('path'))
+            ->filter();
 
         DB::transaction(function () use ($posts, $category) {
             $posts->each->delete();
             $category->delete();
         });
 
-        $files->each(fn ($path) => Storage::disk('public')->delete($path));
-        $this->deleteStoredFile($categoryImage);
+        $paths->each(fn (string $path) => StoredFileUsage::deleteIfUnused($path));
 
         return to_route('admin.categories.index')
             ->with('success', "Category and {$posts->count()} related news post(s) deleted permanently.");
@@ -96,10 +154,8 @@ class CategoryController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('image')) {
-            $this->deleteStoredFile($category?->image);
             $data['image'] = 'storage/' . $request->file('image')->store('categories', 'public');
         } elseif (($data['remove_image'] ?? false) && $category) {
-            $this->deleteStoredFile($category->image);
             $data['image'] = null;
         } else {
             unset($data['image']);
@@ -109,14 +165,6 @@ class CategoryController extends Controller
 
         return $data;
     }
-
-    private function deleteStoredFile(?string $path): void
-    {
-        if ($path && str_starts_with($path, 'storage/')) {
-            Storage::disk('public')->delete(substr($path, 8));
-        }
-    }
-
     private function placeCategoryAt(Category $category, int $position): void
     {
         $siblings = $this->siblings($category->parent_id)

@@ -30,6 +30,7 @@ const remove = (post) => confirm('Delete ' + post.title + '?') && router.delete(
         <button type="submit" class="search-btn">Search</button>
       </div>
       <select name="status"><option value="">All statuses</option><option v-for="status in ['draft', 'pending', 'published']" :key="status" :selected="filters.status === status">{{ status }}</option></select>
+      <select name="publication"><option value="">All publication times</option><option value="published_now" :selected="filters.publication === 'published_now'">Published now</option><option value="scheduled" :selected="filters.publication === 'scheduled'">Scheduled</option></select>
       <select name="category_id"><option value="">All categories</option><option v-for="category in categories" :key="category.id" :value="category.id" :selected="filters.category_id == category.id">{{ category.name_bn }}</option></select>
       <select name="author_id"><option value="">All authors</option><option v-for="author in authors" :key="author.id" :value="author.id" :selected="filters.author_id == author.id">{{ author.name }}</option></select>
       <input name="date" type="date" :value="filters.date" aria-label="Filter by date" />

@@ -2,4 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /dashboard
-Sitemap: /sitemap.xml
+Disallow: /login
+Disallow: /search
+Sitemap: https://banglanews.w3xplorers.com/sitemap.xml

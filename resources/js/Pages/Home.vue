@@ -1,5 +1,4 @@
 <script setup>
-import { Head } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import HeroLeadTemplate from '@/Components/HomeTemplates/HeroLeadTemplate.vue'
 import CategoryFeatureTemplate from '@/Components/HomeTemplates/CategoryFeatureTemplate.vue'
@@ -14,6 +13,5 @@ const templateMap = { hero_lead: HeroLeadTemplate, category_feature: CategoryFea
 </script>
 
 <template>
-  <Head title="বাংলা নিউজ | সর্বশেষ সংবাদ" />
   <PublicLayout><div class="space-y-7"><component v-for="section in sections" :key="section.id" :is="templateMap[section.template_key]" :section="section" /></div></PublicLayout>
 </template>
