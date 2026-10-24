@@ -11,7 +11,7 @@ const date = new Intl.DateTimeFormat('bn-BD', { weekday: 'long', year: 'numeric'
       <div class="flex shrink-0 items-center gap-3 whitespace-nowrap">
         <SocialLinks class="text-slate-200" />
         <Link :href="route('epaper')" class="hover:text-white">ই-পেপার</Link>
-        <Link :href="route('news.latest')" class="hidden hover:text-white sm:inline">আর্কাইভ</Link>
+        <a href="https://dailypurbodesh.com/" target="_blank" rel="noopener noreferrer" class="hidden hover:text-white sm:inline">আর্কাইভ</a>
         <Link :href="route('contact')" class="hover:text-white">যোগাযোগ</Link>
         <Link :href="route('search')" class="font-semibold text-white hover:text-rose-200" aria-label="Search">⌕</Link>
       </div>

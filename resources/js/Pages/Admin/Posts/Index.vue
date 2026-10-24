@@ -18,6 +18,17 @@ const filter = (event) => router.get(
   { preserveState: true, preserveScroll: true },
 )
 const remove = (post) => confirm('Delete ' + post.title + '?') && router.delete(route('admin.posts.destroy', post.id))
+const formatDateTime = (value) => value
+  ? new Intl.DateTimeFormat('en-BD', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: 'Asia/Dhaka',
+    }).format(new Date(value))
+  : '—'
 </script>
 
 <template>
@@ -37,9 +48,9 @@ const remove = (post) => confirm('Delete ' + post.title + '?') && router.delete(
     </form>
     <div class="overflow-x-auto rounded-xl border bg-white">
       <table class="w-full text-sm">
-        <thead><tr><th>Story</th><th>Category</th><th>Author / Updated</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Story</th><th>Category</th><th>Author / Dates</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          <tr v-for="post in posts.data" :key="post.id" class="border-t"><td>{{ post.title }}</td><td>{{ post.category?.name_bn }}</td><td>{{ post.author?.name }}<small class="block text-slate-400">{{ post.updated_at }}</small></td><td>{{ post.status }}</td><td><Link v-if="can('posts.update.any') || can('posts.update.own')" :href="route('admin.posts.edit', post.id)" class="text-rose-700">Edit</Link><button v-if="can('posts.delete.any') || can('posts.delete.own')" class="ml-3" @click="remove(post)">Delete</button></td></tr>
+          <tr v-for="post in posts.data" :key="post.id" class="border-t"><td>{{ post.title }}</td><td>{{ post.category?.name_bn }}</td><td>{{ post.author?.name }}<small class="mt-1 block text-slate-500">Published: {{ formatDateTime(post.published_at) }}</small><small class="block text-slate-400">Updated: {{ formatDateTime(post.updated_at) }}</small></td><td>{{ post.status }}</td><td><Link v-if="can('posts.update.any') || can('posts.update.own')" :href="route('admin.posts.edit', post.id)" class="text-rose-700">Edit</Link><button v-if="can('posts.delete.any') || can('posts.delete.own')" class="ml-3" @click="remove(post)">Delete</button></td></tr>
           <tr v-if="!posts.data.length"><td colspan="5" class="p-8 text-center">No posts found.</td></tr>
         </tbody>
       </table>

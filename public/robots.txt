@@ -4,4 +4,4 @@ Disallow: /admin/
 Disallow: /dashboard
 Disallow: /login
 Disallow: /search
-Sitemap: https://banglanews.w3xplorers.com/sitemap.xml
+Sitemap: https://dailypurbodesh.com/sitemap.xml

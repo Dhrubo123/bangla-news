@@ -9,16 +9,29 @@ const currentDateTime = () => {
   const pad = (value) => String(value).padStart(2, '0')
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes())
 }
+const toDateTimeLocal = (value) => {
+  if (!value) return currentDateTime()
+  const date = new Date(value)
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+  return localDate.toISOString().slice(0, 16)
+}
 const imagePreview = ref(p.post?.featured_image ? `/${p.post.featured_image}` : '')
 const videoPreview = ref(p.post?.video_file ? `/${p.post.video_file}` : '')
 const f = useForm({
   category_id: p.post?.category_id || '', sub_category_id: p.post?.sub_category_id || '', byline: p.post?.byline || '', top_subheadline: p.post?.top_subheadline || '', title: p.post?.title || '', bottom_subheadline: p.post?.bottom_subheadline || '', slug: p.post?.slug || '', short_description: p.post?.short_description || '', content: p.post?.content || '',
-  featured_image: null, image_caption: p.post?.image_caption || '', remove_featured_image: false, video_file: null, video_url: p.post?.video_url || '', status: p.post?.status || 'draft', is_featured: p.post?.is_featured || false, is_breaking: p.post?.is_breaking || false, published_at: p.post?.published_at?.slice(0, 16) || currentDateTime(), meta_title: p.post?.meta_title || '', meta_description: p.post?.meta_description || '',
+  featured_image: null, image_caption: p.post?.image_caption || '', remove_featured_image: false, video_file: null, video_url: p.post?.video_url || '', status: p.post?.status || 'draft', is_featured: p.post?.is_featured || false, is_breaking: p.post?.is_breaking || false, published_at: toDateTimeLocal(p.post?.published_at), meta_title: p.post?.meta_title || '', meta_description: p.post?.meta_description || '',
 })
 const children = computed(() => p.categories.find((category) => category.id == f.category_id)?.children || [])
 const chooseImage = (event) => { f.featured_image = event.target.files[0]; if (f.featured_image) { f.remove_featured_image = false; imagePreview.value = URL.createObjectURL(f.featured_image) } }
 const chooseVideo = (event) => { f.video_file = event.target.files[0]; if (f.video_file) videoPreview.value = URL.createObjectURL(f.video_file) }
-const save = () => p.post ? f.post(route('admin.posts.update', p.post.id)) : f.post(route('admin.posts.store'))
+const save = () => {
+  f.transform((data) => ({
+    ...data,
+    published_at: data.published_at ? new Date(data.published_at).toISOString() : null,
+  }))
+
+  return p.post ? f.post(route('admin.posts.update', p.post.id)) : f.post(route('admin.posts.store'))
+}
 </script>
 
 <template>

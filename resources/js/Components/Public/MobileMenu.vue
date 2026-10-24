@@ -43,6 +43,7 @@ const isExpanded = (categoryId) => expanded.value.includes(categoryId)
           <Link :href="route('news.latest')" class="menu-link" @click="emit('close')">সর্বশেষ সংবাদ</Link>
           <Link :href="route('news.popular')" class="menu-link" @click="emit('close')">জনপ্রিয় সংবাদ</Link>
           <Link :href="route('epaper')" class="menu-link" @click="emit('close')">ই-পেপার</Link>
+          <a href="https://dailypurbodesh.com/" target="_blank" rel="noopener noreferrer" class="menu-link" @click="emit('close')">আর্কাইভ</a>
           <Link :href="route('about')" class="menu-link" @click="emit('close')">আমাদের সম্পর্কে</Link>
           <Link :href="route('contact')" class="menu-link" @click="emit('close')">যোগাযোগ</Link>
         </nav>

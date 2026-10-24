@@ -8,7 +8,7 @@ const image = (post) => {
   return '/' + path
 }
 const hasStoryOrCategoryImage = (post) => Boolean(!post.image_intentionally_removed && (post.featured_image || post.category?.image))
-const formatDate = (date) => date ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'short' }).format(new Date(date)) : ''
+const formatDate = (date) => date ? new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }).format(new Date(date)) : ''
 </script>
 
 <template>
@@ -21,7 +21,7 @@ const formatDate = (date) => date ? new Intl.DateTimeFormat('bn-BD', { day: 'num
       <p v-if="post.top_subheadline" class="mt-1 text-sm font-bold leading-5 text-slate-600">{{ post.top_subheadline }}</p>
       <h3 class="mt-1 font-headline font-extrabold leading-[1.35] text-slate-900 transition group-hover:text-rose-800" :class="compact ? 'text-base' : 'text-xl sm:text-[20px]'">{{ post.title }}</h3>
       <p v-if="!compact && post.short_description" class="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{{ post.short_description }}</p>
-      <p v-if="!compact" class="news-meta mt-2">{{ formatDate(post.published_at) }}<span v-if="post.views !== undefined"> · {{ post.views }} বার দেখা হয়েছে</span></p>
+      <p v-if="!compact" class="news-meta mt-2">{{ formatDate(post.published_at) }}</p>
     </Link>
   </article>
 </template>

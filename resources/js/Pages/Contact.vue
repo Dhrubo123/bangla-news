@@ -13,7 +13,7 @@ const settings = usePage().props.siteSettings || {}
       <div class="mt-7 grid gap-5 sm:grid-cols-2">
         <div class="rounded-lg bg-slate-50 p-5">
           <h2 class="font-bold">ইমেইল</h2>
-          <p class="mt-2 text-slate-600">{{ settings.contact_email || 'newsroom@banglanews.test' }}</p>
+          <p class="mt-2 text-slate-600">{{ settings.contact_email || 'newsroom@dailypurbodesh.com' }}</p>
         </div>
         <div class="rounded-lg bg-slate-50 p-5">
           <h2 class="font-bold">ফোন ও ঠিকানা</h2>
