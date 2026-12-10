@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Head, usePage } from '@inertiajs/vue3'
 import TopBar from '@/Components/Public/TopBar.vue'
 import MainHeader from '@/Components/Public/MainHeader.vue'
@@ -12,6 +12,10 @@ import MobileMenu from '@/Components/Public/MobileMenu.vue'
 const page = usePage()
 const settings = page.props.siteSettings || {}
 const mobileMenuOpen = ref(false)
+const jsonLd = computed(() => {
+  const data = page.props.seo?.json_ld
+  return data ? JSON.stringify(data).replace(/</g, '\\u003c') : ''
+})
 </script>
 
 <template>
@@ -35,7 +39,7 @@ const mobileMenuOpen = ref(false)
     <meta head-key="twitter:description" name="twitter:description" :content="page.props.seo?.description || settings.default_seo_description" />
     <meta head-key="twitter:image" name="twitter:image" :content="page.props.seo?.image" />
     <meta head-key="twitter:image:alt" name="twitter:image:alt" :content="page.props.seo?.image_alt || page.props.seo?.title" />
-    <script v-if="page.props.seo?.json_ld" head-key="news-json-ld" type="application/ld+json">{{ JSON.stringify(page.props.seo.json_ld) }}</script>
+    <component :is="'script'" v-if="jsonLd" head-key="news-json-ld" type="application/ld+json">{{ jsonLd }}</component>
   </Head>
   <div class="public-newspaper min-h-screen bg-white text-slate-900">
     <TopBar />
